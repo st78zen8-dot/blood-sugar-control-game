@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>血糖値コントロール作戦</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #fff7f0;
+      --card: #ffffff;
+      --ink: #2c2c2c;
+      --sub: #675f58;
+      --line: #e7d6cc;
+      --shadow: 0 8px 18px rgba(79, 52, 38, 0.08);
+      --radius: 22px;
+    }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, #fff4c7 0 180px, transparent 181px),
+        radial-gradient(circle at top right, #ffe5ef 0 180px, transparent 181px),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 18px 16px 48px; }
+    .hero {
+      background: rgba(255,255,255,0.9);
+      border: 3px solid #f0dfd6;
+      border-radius: 28px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 44px); letter-spacing: .04em; text-align: center; }
+    .lead, .smallnote { color: var(--sub); text-align: center; }
+    .lead { font-size: 16px; margin-bottom: 10px; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+    .chip { background:#fff; border:2px solid var(--line); border-radius:999px; padding:7px 12px; font-weight:700; font-size:14px; }
+    .grid-2 { display:grid; grid-template-columns: 1.35fr .95fr; gap:16px; }
+    .leftcol, .rightcol { display:grid; gap:16px; }
+    .card { background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); }
+    .section-title { font-size:20px; margin:0 0 10px; }
+    .meter-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .meter-title { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:800; }
+    .meter-num { font-size:26px; font-weight:900; }
+    .bar { width:100%; height:22px; border-radius:999px; background:#f1efec; overflow:hidden; border:1px solid #ded8d3; margin-top:8px; }
+    .fill { height:100%; width:0; transition:width .35s ease; }
+    .fill-blood { background: linear-gradient(90deg, #92c7ff, #9ce299, #ffd76b, #ff8d8d); }
+    .fill-fat { background: linear-gradient(90deg, #dff4b0, #ffd96a, #ffae6d, #ef6767); }
+    .fill-time { background: linear-gradient(90deg, #a4ddff, #85dcb7); }
+    .status { font-weight:800; margin-top:8px; min-height:24px; }
+    .tiny { font-size:13px; color: var(--sub); }
+    .vesselbox { padding:14px; border-radius:26px; background:linear-gradient(180deg, #fff8f4, #fff3ef); border:2px dashed #eac3b8; }
+    .vessel {
+      position:relative; height:156px; border-radius:999px; overflow:hidden;
+      background:linear-gradient(90deg, #ffd9d3, #f06a68, #cf4040);
+      border:5px solid #b03d3d; box-shadow: inset 0 0 0 8px rgba(255,255,255,.15);
+    }
+    .flow {
+      position:absolute; inset:0; background-image:linear-gradient(90deg, rgba(255,255,255,.18) 0 18px, transparent 18px 40px);
+      animation: flow 2s linear infinite; opacity:.65;
+    }
+    @keyframes flow { from { transform: translateX(-40px);} to { transform: translateX(40px);} }
+    .glucose {
+      position:absolute; width:18px; height:18px; border-radius:50%; background:#ffe36e; border:2px solid #a47400;
+      box-shadow:0 2px 4px rgba(0,0,0,.22); animation: swim linear infinite;
+    }
+    @keyframes swim { from { transform: translateX(-60px);} to { transform: translateX(1400px);} }
+    .food-event {
+      position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
+      background:rgba(255,255,255,.94); border:3px solid #fff; border-radius:24px; padding:12px 18px;
+      font-weight:900; font-size:clamp(24px, 7vw, 42px); box-shadow:0 8px 16px rgba(0,0,0,.18);
+      min-width:160px; text-align:center; z-index:2;
+    }
+    .food-event small { display:block; font-size:13px; color:#6b625d; margin-top:2px; }
+    .vessel-legend { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; font-size:14px; color:var(--sub); }
+    .timeline { display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center; margin-top:12px; }
+    .time-num { font-size:24px; font-weight:900; }
+    .state-line { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; font-weight:800; flex-wrap: wrap; }
+    .buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    button {
+      border:none; cursor:pointer; border-radius:16px; padding:12px 10px; font-weight:900; font-size:15px; color:#2b2b2b;
+      box-shadow:0 4px 0 rgba(120,100,90,.28); transition:transform .06s ease, filter .2s ease; min-height: 48px;
+    }
+    button:hover { filter:brightness(1.02); }
+    button:active { transform:translateY(2px); box-shadow:0 2px 0 rgba(120,100,90,.28); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .class-fast { background:#ffe0df; }
+    .class-slow { background:#fff0be; }
+    .class-fiber { background:#def6da; }
+    .act { background:#dbeaff; }
+    .main-action { background:#222; color:#fff; }
+    .sub-action { background:#f2f2f2; }
+    .message { min-height:190px; background:#fffdf9; border:2px solid #ece2d8; border-radius:18px; padding:14px; }
+    .term { display:inline-block; background:#f5eeff; border:1px solid #ddd2ff; border-radius:10px; font-size:22px; font-weight:900; padding:2px 10px; margin-bottom:8px; }
+    .score-box { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    .score-item { border:2px solid #eee2da; border-radius:16px; padding:10px; background:#fffaf4; text-align:center; }
+    .score-item strong { display:block; font-size:24px; }
+    .footer-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+    .result { display:none; background:#f9fff4; border:3px solid #acd285; border-radius:18px; padding:14px; }
+    .howto li, .glossary li, .rubric li { margin-bottom:8px; }
+    details { border-top:1px dashed #e3d4cb; padding-top:10px; margin-top:10px; }
+    summary { cursor:pointer; font-weight:800; }
+    .overlay { position:fixed; inset:0; background:rgba(255,247,240,.94); display:flex; align-items:center; justify-content:center; z-index:20; padding:18px; }
+    .start-card { max-width:640px; background:#fff; border:3px solid #ead6cc; border-radius:28px; padding:22px; text-align:center; box-shadow:0 16px 30px rgba(0,0,0,.12); }
+    .start-card h2 { font-size:32px; margin:0 0 10px; }
+    .start-card ul { text-align:left; display:inline-block; margin:12px auto; }
+    .hidden { display:none; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns:1fr; } }
+    @media (max-width: 620px) {
+      .meter-grid, .footer-actions, .score-box { grid-template-columns:1fr; }
+      .buttons { grid-template-columns:1fr; }
+      .vessel { height:132px; }
+      .timeline { grid-template-columns:1fr; }
+      .food-event { min-width:140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="startOverlay">
+    <div class="start-card">
+      <h2>血糖値コントロール作戦</h2>
+      <p>1分間で、出てくる食品を分類しながら血糖値を調整します。</p>
+      <ul>
+        <li>食品が出たら、分類ボタンを選びます。</li>
+        <li>分類が正しいとスコアが上がります。</li>
+        <li>インスリンや運動を使いすぎると低血糖に注意です。</li>
+        <li>糖質をとりすぎると脂肪細胞メーターが上がります。</li>
+      </ul>
+      <button class="main-action" onclick="startGame()">作戦開始</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="hero">
+      <h1>血糖値コントロール作戦</h1>
+      <div class="lead">血管の中を流れるブドウ糖を見ながら、食品分類と血糖値調整を1分間で行う学習ゲームです。</div>
+      <div class="smallnote">学習用語：単糖類・二糖類、多糖類、食物繊維、膵臓、インスリン、運動、脂肪細胞</div>
+      <div class="chips">
+        <span class="chip">1分リアルタイム制</span>
+        <span class="chip">食品分類クイズ</span>
+        <span class="chip">血管内ステージ</span>
+        <span class="chip">脂肪細胞も評価</span>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <div class="leftcol">
+        <section class="card">
+          <div class="meter-grid">
+            <div>
+              <div class="meter-title"><span>血糖値メーター</span><span class="meter-num" id="bloodValue">95</span></div>
+              <div class="bar"><div class="fill fill-blood" id="bloodBar"></div></div>
+              <div class="status" id="bloodStatus">正常範囲</div>
+              <div class="tiny">目標：70〜139</div>
+            </div>
+            <div>
+              <div class="meter-title"><span>脂肪細胞メーター</span><span class="meter-num"><span id="fatValue">0</span>%</span></div>
+              <div class="bar"><div class="fill fill-fat" id="fatBar"></div></div>
+              <div class="status" id="fatStatus">蓄積は少ない</div>
+              <div class="tiny">使いきれないエネルギーは脂肪としてたまる</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">血管内ステージ</h2>
+          <div class="vesselbox">
+            <div class="vessel" id="vessel">
+              <div class="flow"></div>
+              <div class="food-event" id="foodEvent">待機中<small>作戦開始を押してください</small></div>
+            </div>
+            <div class="vessel-legend">
+              <span>黄色い粒＝血管内を流れるブドウ糖</span>
+              <span>食品が出たら分類を選ぶ</span>
+            </div>
+          </div>
+          <div class="timeline">
+            <div>
+              <div class="bar"><div class="fill fill-time" id="timeBar"></div></div>
+              <div class="tiny">1分間で自動的に時間が進みます</div>
+            </div>
+            <div class="time-num" id="timeLabel">残り 60秒</div>
+          </div>
+          <div class="state-line">
+            <span id="turnState">作戦開始前</span>
+            <span>スコア：<span id="scoreLabel">0</span></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">食品の分類を選ぶ</h2>
+          <div class="buttons">
+            <button class="class-fast game-btn" onclick="answerClass('fast')">単糖類・二糖類を多く含む食品</button>
+            <button class="class-slow game-btn" onclick="answerClass('slow')">多糖類を多く含む食品</button>
+            <button class="class-fiber game-btn" onclick="answerClass('fiber')">食物繊維を多く含む食品</button>
+            <button class="sub-action game-btn" onclick="skipFood()">わからない</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">体の働きを使う</h2>
+          <div class="buttons">
+            <button class="act game-btn" onclick="useAction('pancreas')">膵臓</button>
+            <button class="act game-btn" onclick="useAction('insulin')">インスリン</button>
+            <button class="act game-btn" onclick="useAction('exercise')">運動</button>
+            <button class="act game-btn" onclick="useAction('fat')">脂肪細胞</button>
+          </div>
+          <div class="tiny" style="margin-top:8px;">※インスリンと運動は血糖値を下げます。使いすぎると低血糖になります。</div>
+        </section>
+      </div>
+
+      <div class="rightcol">
+        <section class="card">
+          <h2 class="section-title">学習メッセージ</h2>
+          <div class="message" id="message">
+            <span class="term">作戦開始前</span><br>
+            食品が出たら、どの分類に入るかを選びましょう。<br>
+            分類を選ぶと、その食品の糖質の特徴が表示されます。
+          </div>
+          <div class="footer-actions">
+            <button class="main-action" onclick="startGame()">作戦開始</button>
+            <button class="sub-action" onclick="resetGame()">最初からやり直す</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">現在の成績</h2>
+          <div class="score-box">
+            <div class="score-item">正解数<strong id="correctLabel">0</strong></div>
+            <div class="score-item">不正解<strong id="wrongLabel">0</strong></div>
+            <div class="score-item">正常範囲の秒数<strong id="normalLabel">0</strong></div>
+            <div class="score-item">出現食品数<strong id="foodCountLabel">0</strong></div>
+          </div>
+        </section>
+
+        <section class="card result" id="result"></section>
+
+        <section class="card">
+          <h2 class="section-title">あそび方</h2>
+          <ol class="howto">
+            <li>ゲームは<strong>1分間</strong>です。</li>
+            <li>血管内に食品が出たら、分類を選びます。</li>
+            <li>正しく分類するとスコアが上がり、学習説明が出ます。</li>
+            <li>糖質をとると血糖値が上がります。</li>
+            <li>高血糖になったら、膵臓・インスリン・運動で調整します。</li>
+            <li>高血糖が続くと、脂肪細胞メーターが上がります。</li>
+          </ol>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title">学習用語ミニずかん</h2>
+          <ul class="glossary">
+            <li><strong>単糖類・二糖類</strong>：吸収されやすく、血糖値を早く上げやすい糖。</li>
+            <li><strong>多糖類</strong>：でんぷんなど。分解されてから吸収される糖。</li>
+            <li><strong>食物繊維</strong>：糖の吸収をゆるやかにする。</li>
+            <li><strong>膵臓</strong>：血糖値が上がるとインスリンを出す臓器。</li>
+            <li><strong>インスリン</strong>：血液中のブドウ糖を細胞に取り込ませ、血糖値を下げるホルモン。</li>
+            <li><strong>運動</strong>：筋肉がブドウ糖を使うので、血糖値を下げる方向に働く。</li>
+            <li><strong>脂肪細胞</strong>：使いきれないエネルギーが脂肪としてたまる。</li>
+          </ul>
+          <details>
+            <summary>評価の見かた</summary>
+            <ul class="rubric">
+              <li><strong>分類理解</strong>：食品を正しく分類できたか。</li>
+              <li><strong>血糖値評価</strong>：1分間のうち、正常範囲をどれくらい保てたか。</li>
+              <li><strong>低血糖リスク</strong>：インスリンや運動で下がりすぎなかったか。</li>
+              <li><strong>脂肪細胞への蓄積</strong>：脂肪がたまりすぎなかったか。</li>
+            </ul>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAME_SECONDS = 60;
+    const FOOD_INTERVAL_SECONDS = 5;
+    let timerId = null;
+    let foodTimerId = null;
+
+    const foodList = [
+      { name:'ジュース', classKey:'fast', term:'単糖類・二糖類を多く含む食品', blood:42, fat:10, explanation:'ジュースには糖が多く含まれることがあります。吸収が早く、血糖値がすばやく上がります。' },
+      { name:'あめ', classKey:'fast', term:'単糖類・二糖類を多く含む食品', blood:30, fat:7, explanation:'あめは砂糖などを多く含みます。糖が吸収されやすく、血糖値が早く上がります。' },
+      { name:'ラムネ', classKey:'fast', term:'単糖類・二糖類を多く含む食品', blood:32, fat:7, explanation:'ラムネはブドウ糖や砂糖などを含むものがあります。血糖値が早く上がりやすい食品です。' },
+      { name:'甘いお菓子', classKey:'fast', term:'単糖類・二糖類を多く含む食品', blood:35, fat:12, explanation:'甘いお菓子は糖質を多く含みます。余ったエネルギーは脂肪細胞にたまりやすくなります。' },
+      { name:'スポーツドリンク', classKey:'fast', term:'単糖類・二糖類を多く含む食品', blood:33, fat:8, explanation:'スポーツドリンクにも糖が含まれることがあります。飲みやすく、吸収も早めです。' },
+      { name:'果糖ブドウ糖液糖', classKey:'fast', term:'単糖類を主成分とする甘味料', blood:38, fat:10, explanation:'果糖ブドウ糖液糖は、果糖やブドウ糖を含む甘味料です。血糖値が早く上がりやすいものとして扱います。' },
+      { name:'ごはん', classKey:'slow', term:'多糖類を多く含む食品', blood:22, fat:5, explanation:'ごはんに多いでんぷんは多糖類です。体の中でブドウ糖に分解されてから吸収されます。' },
+      { name:'パン', classKey:'slow', term:'多糖類を多く含む食品', blood:24, fat:6, explanation:'パンは小麦のでんぷんを多く含みます。多糖類は分解されてから吸収されます。' },
+      { name:'めん', classKey:'slow', term:'多糖類を多く含む食品', blood:26, fat:6, explanation:'めんはでんぷんを多く含みます。分解された後に血管内へブドウ糖が増えます。' },
+      { name:'いも', classKey:'slow', term:'多糖類を多く含む食品', blood:20, fat:4, explanation:'いもは多糖類を多く含む食品です。体内で分解されてから吸収されます。' },
+      { name:'もち', classKey:'slow', term:'多糖類を多く含む食品', blood:28, fat:6, explanation:'もちには、もち米のでんぷんが多く含まれます。多糖類を多く含む食品です。' },
+      { name:'野菜', classKey:'fiber', term:'食物繊維を多く含む食品', blood:0, fat:-2, fiber:1, explanation:'野菜に多い食物繊維は、糖の吸収をゆるやかにします。' },
+      { name:'海藻', classKey:'fiber', term:'食物繊維を多く含む食品', blood:0, fat:-3, fiber:1, explanation:'海藻は食物繊維を多く含みます。血糖値の急上昇をおさえやすくします。' },
+      { name:'豆類', classKey:'fiber', term:'食物繊維を多く含む食品', blood:3, fat:-2, fiber:1, explanation:'豆類は食物繊維を多く含みます。糖の吸収をゆるやかにしやすい食品です。' },
+      { name:'きのこ', classKey:'fiber', term:'食物繊維を多く含む食品', blood:0, fat:-2, fiber:1, explanation:'きのこにも食物繊維が含まれます。食後の血糖値をおだやかにしやすくします。' }
+    ];
+
+    const initialState = () => ({
+      blood: 95, fat: 0, timeLeft: GAME_SECONDS, fiberShield: 0,
+      lowCount: 0, highCount: 0, normalCount: 0,
+      correct: 0, wrong: 0, score: 0, foodCount: 0,
+      currentFood: null, fiberUses: 0, insulinUses: 0, exerciseUses: 0, pancreasUses: 0,
+      gameOver: false, started: false
+    });
+
+    let state = initialState();
+
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+    function bloodStatus() {
+      if (state.blood < 70) return '低血糖：下がりすぎ';
+      if (state.blood <= 139) return '正常範囲';
+      return '高血糖：上がりすぎ';
+    }
+    function fatStatus() {
+      if (state.fat <= 20) return '蓄積は少ない';
+      if (state.fat <= 50) return 'やや注意';
+      if (state.fat <= 80) return '蓄積が多い';
+      return 'たまりすぎ';
+    }
+    function classLabel(key) {
+      if (key === 'fast') return '単糖類・二糖類を多く含む食品';
+      if (key === 'slow') return '多糖類を多く含む食品';
+      if (key === 'fiber') return '食物繊維を多く含む食品';
+      return '';
+    }
+    function noteResult(html) { document.getElementById('message').innerHTML = html; }
+    function updateControls() { document.querySelectorAll('.game-btn').forEach(btn => btn.disabled = state.gameOver || !state.started); }
+
+    function updateVisuals() {
+      state.blood = clamp(state.blood, 40, 230);
+      state.fat = clamp(state.fat, 0, 100);
+      state.timeLeft = clamp(state.timeLeft, 0, GAME_SECONDS);
+
+      document.getElementById('bloodValue').textContent = Math.round(state.blood);
+      document.getElementById('fatValue').textContent = Math.round(state.fat);
+      document.getElementById('scoreLabel').textContent = state.score;
+      document.getElementById('correctLabel').textContent = state.correct;
+      document.getElementById('wrongLabel').textContent = state.wrong;
+      document.getElementById('normalLabel').textContent = state.normalCount;
+      document.getElementById('foodCountLabel').textContent = state.foodCount;
+      document.getElementById('bloodBar').style.width = clamp(state.blood / 220 * 100, 0, 100) + '%';
+      document.getElementById('fatBar').style.width = state.fat + '%';
+      document.getElementById('timeBar').style.width = (state.timeLeft / GAME_SECONDS * 100) + '%';
+      document.getElementById('timeLabel').textContent = '残り ' + state.timeLeft + '秒';
+      document.getElementById('bloodStatus').textContent = bloodStatus();
+      document.getElementById('fatStatus').textContent = fatStatus();
+
+      const turnState = document.getElementById('turnState');
+      if (!state.started) turnState.textContent = '作戦開始前';
+      else if (state.blood >= 70 && state.blood <= 139 && state.fat <= 50) turnState.textContent = '作戦順調';
+      else if (state.blood < 70 || state.blood > 170 || state.fat > 80) turnState.textContent = '作戦ピンチ';
+      else turnState.textContent = '調整中';
+
+      renderGlucose();
+      updateControls();
+    }
+
+    function renderGlucose() {
+      const vessel = document.getElementById('vessel');
+      vessel.querySelectorAll('.glucose').forEach(el => el.remove());
+      const count = Math.round(clamp((state.blood - 50) / 5, 5, 30));
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'glucose';
+        dot.style.left = Math.random() * 90 + '%';
+        dot.style.top = 16 + Math.random() * 100 + 'px';
+        dot.style.animationDuration = (4 + Math.random() * 3) + 's';
+        dot.style.animationDelay = -(Math.random() * 5) + 's';
+        vessel.appendChild(dot);
+      }
+    }
+
+    function showFood(food) {
+      document.getElementById('foodEvent').innerHTML = `${food.name}<small>どの分類？</small>`;
+    }
+
+    function spawnFood() {
+      if (state.gameOver || !state.started) return;
+      const food = foodList[Math.floor(Math.random() * foodList.length)];
+      state.currentFood = food;
+      state.foodCount += 1;
+      showFood(food);
+      updateVisuals();
+    }
+
+    function applyFoodEffect(food) {
+      let rise = food.blood;
+      let extra = '';
+      if (state.fiberShield > 0 && rise > 0) {
+        rise = Math.round(rise * 0.55);
+        state.fiberShield -= 1;
+        extra = '<br><br><strong>食物繊維</strong>の働きで、糖の吸収がゆるやかになりました。';
+      }
+      state.blood += rise;
+      state.fat += food.fat;
+      if (food.fiber) {
+        state.fiberShield += 1;
+        state.fiberUses += 1;
+      }
+      if (food.blood > 0 && state.blood > 150) state.fat += 4;
+      return extra;
+    }
+
+    function answerClass(answer) {
+      if (state.gameOver || !state.started || !state.currentFood) return;
+      const food = state.currentFood;
+      const correct = answer === food.classKey;
+      const extra = applyFoodEffect(food);
+
+      if (correct) {
+        state.correct += 1;
+        state.score += 100;
+        noteResult(`<span class="term">正解：${food.term}</span><br><strong>${food.name}</strong>は、${food.term}です。<br>${food.explanation}${extra}`);
+      } else {
+        state.wrong += 1;
+        state.score = Math.max(0, state.score - 40);
+        noteResult(`<span class="term">確認：${food.term}</span><br><strong>${food.name}</strong>の分類は、<strong>${food.term}</strong>です。<br>選んだ答え：${classLabel(answer)}<br>${food.explanation}${extra}`);
+      }
+      state.currentFood = null;
+      document.getElementById('foodEvent').innerHTML = `次の食品を待機中<small>血糖値も確認しよう</small>`;
+      updateVisuals();
+    }
+
+    function skipFood() {
+      if (state.gameOver || !state.started || !state.currentFood) return;
+      const food = state.currentFood;
+      const extra = applyFoodEffect(food);
+      state.wrong += 1;
+      state.score = Math.max(0, state.score - 20);
+      noteResult(`<span class="term">確認：${food.term}</span><br><strong>${food.name}</strong>は、${food.term}です。<br>${food.explanation}${extra}`);
+      state.currentFood = null;
+      document.getElementById('foodEvent').innerHTML = `次の食品を待機中<small>血糖値も確認しよう</small>`;
+      updateVisuals();
+    }
+
+    function countZoneBySecond() {
+      if (state.blood < 70) state.lowCount += 1;
+      else if (state.blood <= 139) state.normalCount += 1;
+      else state.highCount += 1;
+    }
+
+    function passiveBodyProcess() {
+      if (state.blood > 100) state.blood -= 1;
+      if (state.blood > 160) state.fat += 1;
+    }
+
+    function timerTick() {
+      if (state.gameOver || !state.started) return;
+      countZoneBySecond();
+      passiveBodyProcess();
+      state.timeLeft -= 1;
+      updateVisuals();
+      if (state.timeLeft <= 0) finishGame();
+    }
+
+    function useAction(action) {
+      if (state.gameOver || !state.started) return;
+      if (action === 'pancreas') {
+        state.pancreasUses += 1;
+        if (state.blood > 120) state.blood -= 12;
+        state.score += 10;
+        noteResult(`<span class="term">膵臓</span><br>血糖値が上がると、<strong>膵臓</strong>は<strong>インスリン</strong>を出します。<br>このゲームでは、膵臓が反応して血糖値を少し下げます。`);
+      }
+      if (action === 'insulin') {
+        state.insulinUses += 1;
+        const drop = state.blood > 150 ? 38 : 28;
+        state.blood -= drop;
+        noteResult(`<span class="term">インスリン</span><br>インスリンは、血液中のブドウ糖を細胞に取り込ませます。<br>その結果、血糖値が下がります。使いすぎると低血糖になることがあります。`);
+      }
+      if (action === 'exercise') {
+        state.exerciseUses += 1;
+        state.blood -= 24;
+        state.fat -= 8;
+        state.score += 10;
+        noteResult(`<span class="term">運動</span><br>運動すると、筋肉がブドウ糖を使います。<br>そのため血糖値が下がり、脂肪細胞にたまるエネルギーも少なくしやすくなります。`);
+      }
+      if (action === 'fat') {
+        const gain = state.blood > 150 ? 10 : 4;
+        state.fat += gain;
+        noteResult(`<span class="term">脂肪細胞</span><br>使いきれなかったエネルギーは、脂肪として<strong>脂肪細胞</strong>にたまります。<br>血糖値が下がっても、糖質が多く運動が少ないと脂肪はたまりやすくなります。`);
+      }
+      updateVisuals();
+    }
+
+    function startGame() {
+      if (state.started && !state.gameOver) return;
+      resetGame(false);
+      state.started = true;
+      state.gameOver = false;
+      document.getElementById('startOverlay').classList.add('hidden');
+      noteResult(`<span class="term">作戦開始</span><br>食品が出たら、正しい分類を選びましょう。<br>血糖値が高くなったら、膵臓・インスリン・運動で調整します。`);
+      spawnFood();
+      if (timerId) clearInterval(timerId);
+      if (foodTimerId) clearInterval(foodTimerId);
+      timerId = setInterval(timerTick, 1000);
+      foodTimerId = setInterval(() => {
+        if (!state.currentFood) spawnFood();
+      }, FOOD_INTERVAL_SECONDS * 1000);
+      updateVisuals();
+    }
+
+    function resetGame(showOverlay = true) {
+      if (timerId) clearInterval(timerId);
+      if (foodTimerId) clearInterval(foodTimerId);
+      timerId = null;
+      foodTimerId = null;
+      state = initialState();
+      document.getElementById('result').style.display = 'none';
+      document.getElementById('result').innerHTML = '';
+      document.getElementById('foodEvent').innerHTML = `待機中<small>作戦開始を押してください</small>`;
+      noteResult(`<span class="term">作戦開始前</span><br>食品が出たら、どの分類に入るかを選びましょう。<br>分類を選ぶと、その食品の糖質の特徴が表示されます。`);
+      if (showOverlay) document.getElementById('startOverlay').classList.remove('hidden');
+      updateVisuals();
+    }
+
+    function finishGame() {
+      state.gameOver = true;
+      state.started = false;
+      if (timerId) clearInterval(timerId);
+      if (foodTimerId) clearInterval(foodTimerId);
+      timerId = null;
+      foodTimerId = null;
+
+      const result = document.getElementById('result');
+      result.style.display = 'block';
+
+      const accuracy = state.foodCount ? Math.round(state.correct / state.foodCount * 100) : 0;
+      const classificationEval = accuracy >= 80 ? 'とても良い' : accuracy >= 60 ? '良い' : '改善が必要';
+      const bloodEval = state.normalCount >= 40 ? 'とても良い' : state.normalCount >= 28 ? '良い' : '改善が必要';
+      const lowEval = state.lowCount === 0 ? 'とても良い' : state.lowCount <= 5 ? '注意' : '改善が必要';
+      const fatEval = state.fat <= 25 ? 'とても良い' : state.fat <= 50 ? '注意' : '改善が必要';
+
+      let title = '作戦終了';
+      let summary = 'ふり返りながら、次のチャレンジにつなげましょう。';
+      if (accuracy >= 80 && state.normalCount >= 40 && state.lowCount === 0 && state.fat <= 35) {
+        title = '作戦成功！';
+        summary = '食品分類、血糖値コントロール、脂肪細胞への蓄積の管理がうまくできました。';
+      }
+
+      result.innerHTML = `
+        <h2>${title}</h2>
+        <p>${summary}</p>
+        <ul>
+          <li><strong>分類理解：</strong>${classificationEval}（正答率 ${accuracy}%）</li>
+          <li><strong>血糖値評価：</strong>${bloodEval}（正常範囲 ${state.normalCount}秒）</li>
+          <li><strong>低血糖リスク：</strong>${lowEval}（低血糖 ${state.lowCount}秒）</li>
+          <li><strong>脂肪細胞への蓄積：</strong>${fatEval}（${Math.round(state.fat)}%）</li>
+          <li><strong>最終スコア：</strong>${state.score}点</li>
+        </ul>
+        <p><strong>プレイ記録：</strong>食品 ${state.foodCount}個 ／ 正解 ${state.correct}個 ／ 不正解 ${state.wrong}個 ／ インスリン ${state.insulinUses}回 ／ 運動 ${state.exerciseUses}回</p>
+        <p><strong>学習まとめ：</strong><br>
+        単糖類・二糖類を多く含む食品は血糖値を早く上げやすく、多糖類を多く含む食品は分解されてから吸収されます。食物繊維は糖の吸収をゆるやかにし、膵臓はインスリンを出します。運動でブドウ糖を使うことも大切です。使いきれないエネルギーは脂肪細胞にたまります。</p>
+      `;
+
+      document.getElementById('foodEvent').innerHTML = `終了<small>結果を確認しよう</small>`;
+      updateVisuals();
+    }
+
+    resetGame(true);
+  </script>
+</body>
+</html>
